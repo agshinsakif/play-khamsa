@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trivia Scoreboard by Genius!</title>
+<meta name="description" content="Free trivia buzzer and scoreboard. The host makes a room with a 4-digit code, players join from their phones with a nickname and buzz in.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a1930;--panel:rgba(27,27,27,.8);--title:#132936;--dark:rgba(51,51,51,.7);--teal:#78e7de;--orange:#F57F17;--red:#ee3453;--green:#7ad58c;--flash:#3b3a3f;--r:20px;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:#fff}
+body{font:600 16px/1.4 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;overflow-x:clip}
+button{font:inherit;font-weight:700;border:0;border-radius:var(--r);cursor:pointer;color:#fff;background:var(--dark);padding:12px 18px;min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button.flash{background:var(--flash)!important;color:#fff!important}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+input,select{font:inherit;font-weight:700;font-size:clamp(18px,2.4vw,26px);background:var(--dark);color:#fff;border:0;border-radius:var(--r);padding:14px 18px;width:100%}
+input::placeholder{color:#a9b0bd}
+.teal{background:var(--teal);color:#000}
+.muted{color:#b8c2d3;font-weight:500}
+.err{color:#ff979b;min-height:1.4em;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<style>
+.center{min-height:100svh;display:grid;place-items:center;padding:20px}
+.card{width:min(920px,100%);background:var(--panel);border-radius:var(--r);padding:clamp(16px,3vw,28px);display:grid;gap:16px}
+.welcome{background:var(--title);border-radius:var(--r);padding:18px;text-align:center;font-size:clamp(28px,5vw,52px);font-weight:800;line-height:1.1;margin:0}
+.instr{background:var(--dark);border-radius:var(--r);padding:14px;text-align:center;font-size:clamp(17px,2.4vw,26px);margin:0}
+.big{font-size:clamp(20px,2.6vw,28px);min-height:76px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:560px){.two{grid-template-columns:1fr}}
+</style>
+<section id="home" class="view center">
+  <div class="card">
+    <h1 class="welcome">Trivia Scoreboard by Genius!</h1>
+    <p class="instr">Host a game on the big screen. Players buzz in from their phones.</p>
+    <div class="two">
+      <button id="goHost" class="big teal fx">Create a Room</button>
+      <button id="goJoin" class="big fx">Join a Room</button>
+    </div>
+    <button id="goResume" class="big fx" hidden></button>
+    <p class="muted" style="margin:0;text-align:center">Free. No sign-up. Works on phones, tablets and laptops.</p>
+  </div>
+</section>
+
+<!-- ============ JOIN ============ -->
+<section id="join" class="view center" hidden>
+  <form id="joinForm" class="card" autocomplete="off" novalidate>
+    <h1 class="welcome">Join a Room</h1>
+    <p class="instr">Enter the 4-digit room code from the host screen and your nickname.</p>
+    <input id="jCode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Room code (4 digits)" aria-label="Room code">
+    <input id="jName" maxlength="16" placeholder="Your nickname" aria-label="Nickname">
+    <div class="err" id="jMsg" role="status"></div>
+    <button class="big teal fx" type="submit" id="jBtn">Join Game</button>
+    <button class="fx" type="button" id="jBack">Back</button>
+  </form>
+</section>
+
+<!-- ============ HOST ============ -->
+<style>
+.hwrap{padding:16px;max-width:1560px;margin:0 auto}
+.hbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.chip{background:var(--title);border-radius:var(--r);padding:10px 16px}
+.chip b{color:var(--teal);letter-spacing:.08em;font-size:1.15em}
+.hbar .sp{flex:1}
+.net{color:#ffd28a}
+.hgrid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) 340px 190px;align-items:start}
+.top{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:14px;align-items:start}
+.sq{height:150px;font-size:22px;line-height:1.15}
+.mid{display:grid;gap:14px}
+.mults{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mults button{height:62px;font-size:22px}
+.mults button.on{background:var(--orange);color:#000}
+.qval{background:var(--teal);color:#000;border-radius:var(--r);padding:14px;text-align:center;font-size:clamp(22px,2.4vw,32px);font-weight:800;width:min(550px,100%);margin:0 auto}
+.rows{display:grid;gap:12px;margin-top:18px}
+.prow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 96px 96px 40px;gap:12px;align-items:center;border-radius:26px;padding:4px;transition:box-shadow .15s}
+.prow.act{box-shadow:0 0 0 4px var(--orange),0 0 28px rgba(245,127,23,.55)}
+.prow.off{opacity:.45}
+.pill{border-radius:var(--r);color:#000;padding:12px;text-align:center;font-size:clamp(18px,1.9vw,26px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;display:block;line-height:40px}
+.pill.hp{padding-left:40px}
+.pos{position:absolute;left:8px;top:50%;transform:translateY(-50%);background:var(--orange);color:#000;border-radius:12px;font-size:14px;padding:2px 8px}
+.pm{height:60px;font-size:42px;line-height:1;padding:0}
+.minus{color:var(--red)}.plus{color:var(--teal)}
+.kick{min-height:40px;height:40px;padding:0;font-size:18px;color:#b8c2d3;background:transparent}
+.kick:hover{color:#fff;background:var(--dark)}
+.empty{background:var(--panel);border-radius:var(--r);padding:28px;text-align:center;display:grid;gap:10px;font-size:20px}
+.side{background:var(--panel);border-radius:var(--r);padding:16px;display:grid;gap:12px}
+.status{border-radius:var(--r);padding:10px;text-align:center;font-size:22px;font-weight:800}
+.status.open{background:var(--green);color:#000}.status.lock{background:var(--red)}
+.timer{font-size:46px;text-align:center;font-weight:800;line-height:1}
+.timer.low{color:var(--red)}
+.olist{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:330px;overflow:auto}
+.olist li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--dark);border-radius:14px;padding:8px 12px}
+.olist li.act{outline:3px solid var(--orange)}
+.olist li.wrong{opacity:.5;text-decoration:line-through}
+.olist .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.dt{font-size:14px;color:#b8c2d3;font-variant-numeric:tabular-nums}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ok{background:var(--green);color:#000}.no{background:var(--red)}
+.keys{font-size:13px;color:#b8c2d3;font-weight:500;margin:0}
+.tall{height:500px;width:100%;font-size:34px;line-height:1.15}
+@media(max-width:1250px){.hgrid{grid-template-columns:minmax(0,1fr) 330px}.nqcol{grid-column:2}.tall{height:130px;font-size:28px}}
+@media(max-width:900px){
+  .hgrid{grid-template-columns:minmax(0,1fr)}.nqcol{grid-column:auto}
+  .top{grid-template-columns:1fr 1fr}.mid{grid-column:1/-1;order:-1}.sq{height:70px;font-size:18px}
+  .prow{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 58px 58px 32px;gap:8px}
+  .pm{height:54px;font-size:34px}.pill{padding:8px;line-height:38px}.pill.hp{padding-left:34px}
+}
+</style>
+<section id="host" class="view" hidden>
+  <div class="hwrap">
+    <div class="hbar">
+      <button class="chip fx" id="hCodeChip" title="Show the join screen">Room <b id="hCode">····</b></button>
+      <span class="chip"><span id="hCount">0</span> players</span>
+      <span class="net" id="hNet" role="status"></span>
+      <span class="sp"></span>
+      <button class="fx" id="hJoinBtn">Join screen</button>
+      <button class="fx" id="hSetBtn">Settings</button>
+      <button class="fx" id="hClose">Close room</button>
+    </div>
+    <div class="hgrid">
+      <section>
+        <div class="top">
+          <button class="sq fx" id="newGame">New Game</button>
+          <div class="mid">
+            <div class="mults" id="mults">
+              <button data-m="0">1x</button><button data-m="1">2x</button><button data-m="2">3x</button><button data-m="3">4x</button>
+            </div>
+            <div class="qval" id="qval">Question Value: 100</div>
+          </div>
+          <button class="sq fx" id="newTopic">New Topic</button>
+        </div>
+        <div class="rows" id="rows"></div>
+      </section>
+      <aside class="side" aria-label="Buzzers">
+        <div class="status lock" id="bStatus">Buzzers locked</div>
+        <div class="timer" id="bTimer" hidden></div>
+        <ol class="olist" id="bList"></ol>
+        <p class="muted" id="bEmpty" style="margin:0;text-align:center">No buzzes yet</p>
+        <div class="pair">
+          <button class="ok fx" id="bOk" disabled>✓ Correct</button>
+          <button class="no fx" id="bNo" disabled>✗ Wrong</button>
+        </div>
+        <div class="pair">
+          <button class="fx" id="bOpen">Open</button>
+          <button class="fx" id="bReset">Reset</button>
+        </div>
+        <p class="keys">Keys: <b>O</b> open/lock · <b>R</b> reset · <b>C</b> correct · <b>W</b> wrong · <b>N</b> new question</p>
+      </aside>
+      <div class="nqcol"><button class="tall fx" id="newQ">New<br>Question</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PLAYER ============ -->
+<style>
+.pv{min-height:100svh;display:grid;grid-template-rows:auto auto auto 1fr auto;gap:12px;padding:14px;max-width:560px;margin:0 auto}
+.ptop{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px}
+.ptop .pill{line-height:32px;font-size:22px}
+.pq{background:var(--teal);color:#000;border-radius:var(--r);padding:10px;text-align:center;font-size:22px;font-weight:800}
+.pmsg{background:var(--dark);border-radius:var(--r);padding:12px;text-align:center;font-size:19px;min-height:52px}
+.bzbox{display:grid;place-items:center;gap:10px;padding:8px 0 14px}
+.bz{width:min(80vw,48svh,380px);aspect-ratio:1;border-radius:50%;font-size:clamp(34px,10vw,64px);font-weight:800;display:grid;place-items:center;color:#000;padding:0;
+  box-shadow:0 12px 0 rgba(0,0,0,.4),inset 0 -12px 0 rgba(0,0,0,.18),inset 0 10px 0 rgba(255,255,255,.25);transition:transform .06s,box-shadow .06s;user-select:none;-webkit-user-select:none}
+.bz:active:not(:disabled){transform:translateY(8px);box-shadow:0 4px 0 rgba(0,0,0,.4),inset 0 -12px 0 rgba(0,0,0,.18),inset 0 10px 0 rgba(255,255,255,.25)}
+.bz.lock{background:#2d3545;color:#7f8aa0}
+.bz.open{background:var(--c,#8da2ff)}
+.bz.queued{background:var(--orange)}
+.bz.first{background:var(--teal);animation:pulse 1s ease-in-out infinite}
+.bz.right{background:var(--green)}
+.bz.wrong{background:var(--red);color:#fff}
+@keyframes pulse{50%{transform:scale(1.04)}}
+.ptimer{font-size:40px;font-weight:800;line-height:1}
+.board{background:var(--panel);border-radius:var(--r);padding:12px;display:grid;gap:6px}
+.board h2{margin:0 0 4px;font-size:16px;color:#b8c2d3}
+.brow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 10px;border-radius:12px}
+.brow.me{background:var(--dark)}
+.brow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfoot{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14px}
+.pfoot button{min-height:40px;padding:8px 14px;font-size:14px}
+</style>
+<section id="player" class="view" hidden>
+  <div class="pv">
+    <div class="ptop">
+      <div class="pill" id="pName">Player</div>
+      <div class="pill" id="pScore">0</div>
+    </div>
+    <div class="pq" id="pQ">Question Value: 100</div>
+    <div class="pmsg" id="pMsg" role="status">Connecting…</div>
+    <div class="bzbox">
+      <button class="bz lock" id="bz" aria-label="Buzzer">WAIT</button>
+      <div class="ptimer" id="pTimer" hidden></div>
+    </div>
+    <div>
+      <div class="board" id="pBoard"><h2>Scoreboard</h2></div>
+      <div class="pfoot" style="margin-top:10px"><span class="muted">Room <b id="pCode"></b> · tap or press Space</span><button id="pLeave" class="fx">Leave</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ OVERLAYS ============ -->
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,25,48,.92);display:grid;place-items:center;padding:16px;z-index:10;overflow:auto}
+.box{width:min(520px,100%);background:#1b1b1b;border:1px solid #fff3;border-radius:var(--r);padding:22px;display:grid;gap:14px}
+.box h2{margin:0;font-size:24px}
+.box p{margin:0;font-size:20px}
+.jbox{width:min(760px,100%);text-align:center}
+.digits{display:flex;justify-content:center;gap:12px}
+.digits span{background:var(--teal);color:#000;border-radius:18px;font-size:clamp(56px,11vw,110px);font-weight:800;width:1.2em;line-height:1.3}
+.qr{background:#fff;border-radius:16px;padding:10px;width:220px;height:220px;margin:0 auto}
+.qr svg{width:100%;height:100%;display:block}
+.url{font-size:clamp(16px,2.4vw,22px);word-break:break-all;color:var(--teal)}
+label.opt{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;font-size:17px;cursor:pointer}
+label.opt input{width:24px;height:24px;padding:0;margin-top:2px;accent-color:var(--orange)}
+label.opt small{display:block;color:#b8c2d3;font-weight:500;font-size:14px}
+</style>
+<div class="ov" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <div class="box">
+    <h2 id="dlgTitle">Confirmation</h2>
+    <p id="dlgText"></p>
+    <div class="pair"><button id="dlgYes" class="fx">Yes</button><button id="dlgNo" class="teal fx">No</button></div>
+  </div>
+</div>
+
+<div class="ov" id="joinOv" hidden role="dialog" aria-modal="true" aria-label="Join screen">
+  <div class="box jbox">
+    <h2>Join the game</h2>
+    <p class="url" id="jUrl"></p>
+    <p>Room code</p>
+    <div class="digits" id="jDigits"></div>
+    <div class="qr" id="jQr" hidden></div>
+    <p class="muted"><span id="jCount">0</span> players joined</p>
+    <button class="teal big fx" id="jStart">Start</button>
+  </div>
+</div>
+
+<div class="ov" id="setOv" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="box">
+    <h2 id="setTitle">Settings</h2>
+    <label class="opt"><input type="checkbox" id="sAuto"><span>Open buzzers automatically<small>On New Question, New Topic and Reset. Turn off to open them yourself after you read the question.</small></span></label>
+    <label class="opt"><input type="checkbox" id="sPen"><span>Early-buzz penalty<small>A player who buzzes before you open the buzzers is locked out for that question.</small></span></label>
+    <label class="opt"><input type="checkbox" id="sWrong"><span>Wrong answer loses points<small>“✗ Wrong” takes away the question value, like the – button.</small></span></label>
+    <label class="opt"><input type="checkbox" id="sSound"><span>Sounds</span></label>
+    <label style="display:grid;gap:6px;font-size:17px">Answer timer
+      <select id="sTimer"><option value="0">Off</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option></select>
+    </label>
+    <button class="teal fx" id="sDone">Done</button>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const PREFIX='trivia-genius-buzz-v1-';
+const BASES=[100,200,300,400];                       // 1x 2x 3x 4x, same as the PyQt app
+const COLORS=['#8da2ff','#ffffab','#7ad58c','#ff979b','#ffc58a','#d6a8ff','#8ee6f0','#ffb3de','#c8e68a','#c9d3e3'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const show=id=>document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!==id);
+const isWeb=/^https?:$/.test(location.protocol);
+const joinUrl=code=>location.origin+location.pathname+'?room='+code;
+
+/* ---------- libraries (free CDNs) ---------- */
+function loadScript(urls,check){return new Promise((res,rej)=>{let i=0;const next=()=>{if(check())return res();if(i>=urls.length)return rej(new Error('load'));const s=document.createElement('script');s.src=urls[i++];s.onload=()=>check()?res():next();s.onerror=next;document.head.appendChild(s)};next()})}
+let peerP=null;
+const loadPeer=()=>peerP||(peerP=loadScript(['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'],()=>!!window.Peer).then(()=>window.Peer).catch(e=>{peerP=null;throw e}));
+const loadQR=()=>loadScript(['https://unpkg.com/qrcode-generator@1.4.4/qrcode.js','https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'],()=>!!window.qrcode);
+loadPeer().catch(()=>{});
+
+/* ---------- click flash, like on_button_clicked ---------- */
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.fx,.pm');if(!b||b.disabled)return;b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),100)});
+
+/* ---------- sounds ---------- */
+let ac=null,soundOn=true;
+function tone(seq){if(!soundOn)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();let t=ac.currentTime;for(const[f,d,type]of seq){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d*.9}}catch(e){}}
+const SND={buzz:[[880,.12],[660,.2]],right:[[660,.1,'sine'],[990,.25,'sine']],wrong:[[170,.4,'sawtooth']],open:[[520,.08,'sine'],[780,.14,'sine']],time:[[440,.15],[440,.15],[300,.35]]};
+
+/* ---------- confirm dialog, like the QMessageBox (default = No) ---------- */
+function ask(title,text,yes='Yes',no='No'){return new Promise(r=>{$('#dlgTitle').textContent=title;$('#dlgText').textContent=text;$('#dlgYes').textContent=yes;$('#dlgNo').textContent=no;$('#dlg').hidden=false;$('#dlgNo').focus();const done=v=>{$('#dlg').hidden=true;$('#dlgYes').onclick=$('#dlgNo').onclick=null;r(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false)})}
+const overlayOpen=()=>!$('#dlg').hidden||!$('#joinOv').hidden||!$('#setOv').hidden;
+function send(c,m){try{if(c&&c.open)c.send(m)}catch(e){}}
+
+/* ==================================================== HOST */
+const H={peer:null,code:'',players:new Map(),order:[],open:false,openedAt:0,mult:0,count:0,point:100,active:null,timerEnd:0,rang:false,resume:false,shown:false,
+  set:{autoOpen:true,penalty:false,wrongLoses:true,timer:0,sound:true}};
+const newCode=()=>String(1000+Math.floor(Math.random()*9000));
+const setNet=t=>$('#hNet').textContent=t;
+
+function hostSave(){ls.set('tsbg-host',{code:H.code,t:Date.now(),mult:H.mult,count:H.count,point:H.point,set:H.set,
+  players:[...H.players.values()].map(p=>({id:p.id,name:p.name,score:p.score,color:p.color}))})}
+
+async function startHost(resume){
+  const saved=resume?ls.get('tsbg-host'):null;
+  H.resume=!!saved;H.shown=!!saved;H.players.clear();H.order=[];H.active=null;H.timerEnd=0;
+  if(saved){H.code=saved.code;H.mult=saved.mult|0;H.count=saved.count|0;H.point=saved.point||BASES[H.mult];Object.assign(H.set,saved.set||{});
+    for(const p of saved.players||[])H.players.set(p.id,{...p,conn:null,online:false,wrong:false,out:false})}
+  else{H.code=newCode();H.mult=0;H.count=0;H.point=BASES[0]}
+  soundOn=H.set.sound;H.open=H.set.autoOpen;H.openedAt=Date.now();
+  show('host');renderHost();setNet('Opening room…');
+  let Peer;try{Peer=await loadPeer()}catch(e){setNet('Could not load the connection library. Check your internet and reload.');return}
+  openPeer(Peer,H.resume?25:8);
+}
+function openPeer(Peer,tries){
+  const p=new Peer(PREFIX+H.code,{debug:0});H.peer=p;
+  p.on('open',()=>{if(H.peer!==p)return;setNet('');renderHost();hostSave();if(!H.shown){H.shown=true;showJoinOv()}});
+  p.on('connection',c=>wire(c));
+  p.on('disconnected',()=>{if(H.peer!==p||p.destroyed)return;setNet('Lost the server – reconnecting…');setTimeout(()=>{try{if(p.disconnected&&!p.destroyed)p.reconnect()}catch(e){}},2000)});
+  p.on('error',e=>{
+    if(H.peer!==p)return;
+    if(e.type==='unavailable-id'){
+      p.destroy();
+      if(H.resume&&tries>0){setNet('Getting room '+H.code+' back…');setTimeout(()=>openPeer(Peer,tries-1),3000)}
+      else{H.resume=false;H.code=newCode();renderHost();if(tries>0)openPeer(Peer,tries-1);else setNet('Could not make a room. Reload the page.')}
+    }else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){
+      setNet('Network problem – retrying…');setTimeout(()=>{try{if(p.disconnected&&!p.destroyed)p.reconnect()}catch(_){}},3000)
+    }
+  });
+}
+function wire(c){
+  c.on('data',d=>hostMsg(c,d));
+  c.on('close',()=>{const p=H.players.get(c.pid);if(p&&p.conn===c){p.conn=null;p.online=false;syncHost()}});
+  c.on('error',()=>{});
+}
+function hostMsg(c,d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='ping'){const q=H.players.get(c.pid);if(q&&q.conn===c)q.seen=Date.now();return send(c,{t:'pong',c:d.c,h:Date.now()})}
+  if(d.t==='join'){
+    const id=String(d.id||'').slice(0,48),name=String(d.name||'').replace(/\s+/g,' ').trim().slice(0,16);
+    if(!id||!name)return send(c,{t:'err',msg:'Please write a nickname.'});
+    if([...H.players.values()].some(p=>p.id!==id&&p.name.toLowerCase()===name.toLowerCase()))return send(c,{t:'err',msg:'That nickname is taken. Try another one.'});
+    let p=H.players.get(id);
+    if(!p){
+      if(H.players.size>=60)return send(c,{t:'err',msg:'This room is full.'});
+      const used=[...H.players.values()].map(q=>q.color);
+      p={id,name,score:0,color:COLORS.find(x=>!used.includes(x))||COLORS[H.players.size%COLORS.length],wrong:false,out:false};
+      H.players.set(id,p);
+    }else{if(p.conn&&p.conn!==c)try{p.conn.close()}catch(e){}p.name=name}
+    p.conn=c;p.online=true;p.seen=Date.now();c.pid=id;
+    send(c,{t:'welcome',code:H.code});syncHost();return;
+  }
+  const p=H.players.get(c.pid);if(!p||p.conn!==c)return;
+  p.seen=Date.now();
+  if(d.t==='buzz')onBuzz(p,Number(d.at));
+}
+
+/* --- scoring logic from the PyQt app --- */
+function toggleMult(i){H.mult=i;H.count=0;H.point=BASES[i];resetBuzz();syncHost()}           // toggle_button
+function newTopic(){H.count=0;H.point=BASES[H.mult];resetBuzz();syncHost()}                    // new_topic_click
+function newQuestion(){H.count++;H.point=BASES[H.mult]*((H.count%5)+1);resetBuzz();syncHost()} // new_question_click
+function updateScore(id,v){const p=H.players.get(id);if(!p)return;p.score+=v*H.point;syncHost()} // update_score
+async function newGame(){
+  if(!await ask('Confirmation','Are you sure you want to start a new game? All scores go back to 0.'))return;
+  for(const p of H.players.values())p.score=0;
+  H.mult=0;H.count=0;H.point=BASES[0];resetBuzz();syncHost();
+}
+
+/* --- buzzer logic --- */
+function resetBuzz(){H.order=[];H.active=null;H.timerEnd=0;for(const p of H.players.values()){p.wrong=false;p.out=false}H.open=H.set.autoOpen;if(H.open)H.openedAt=Date.now()}
+function pickActive(){const prev=H.active,nx=H.order.find(o=>!o.res);H.active=nx?nx.id:null;
+  if(H.active!==prev){H.timerEnd=H.active&&H.set.timer?Date.now()+H.set.timer*1000:0;H.rang=false}}
+function onBuzz(p,at){
+  const now=Date.now();
+  if(p.out||p.wrong||H.order.some(o=>o.id===p.id))return;
+  if(!H.open){if(H.set.penalty&&!H.order.length){p.out=true;syncHost()}return}
+  // latency fix: use the player's own press time (synced to host clock), never before opening or after arrival
+  const t=Math.max(H.openedAt,Math.min(now,Number.isFinite(at)?at:now));
+  H.order.push({id:p.id,t,res:null});H.order.sort((a,b)=>a.t-b.t);
+  if(H.order.length===1)tone(SND.buzz);
+  pickActive();syncHost();
+}
+function judge(ok){
+  const p=H.players.get(H.active);if(!p)return;
+  const o=H.order.find(o=>o.id===p.id&&!o.res);
+  if(ok){p.score+=H.point;o.res='right';H.open=false;H.active=null;H.timerEnd=0;tone(SND.right)}
+  else{if(H.set.wrongLoses)p.score-=H.point;o.res='wrong';p.wrong=true;tone(SND.wrong);pickActive();if(!H.active&&!H.open){H.open=true;H.openedAt=Date.now()}}
+  syncHost();
+}
+function toggleOpen(){H.open=!H.open;if(H.open){H.openedAt=Date.now();tone(SND.open)}syncHost()}
+
+function renderHost(){
+  $('#hCode').textContent=H.code||'····';
+  const list=[...H.players.values()];
+  $('#hCount').textContent=list.filter(p=>p.online).length;$('#jCount').textContent=list.filter(p=>p.online).length;
+  document.querySelectorAll('#mults button').forEach(b=>b.classList.toggle('on',+b.dataset.m===H.mult));
+  $('#qval').textContent='Question Value: '+H.point;
+  const pos=id=>H.order.findIndex(o=>o.id===id&&o.res!=='wrong');
+  $('#rows').innerHTML=list.length?list.map(p=>{const i=pos(p.id),c=esc(p.color);return `<div class="prow${H.active===p.id?' act':''}${p.online?'':' off'}" data-id="${esc(p.id)}">
+    <div class="pill${i>=0?' hp':''}" style="background:${c}" title="${esc(p.name)}">${i>=0?`<span class="pos">${i+1}</span>`:''}${esc(p.name)}</div>
+    <div class="pill" style="background:${c}">${p.score}</div>
+    <button class="pm minus" data-v="-1" aria-label="Minus for ${esc(p.name)}">–</button>
+    <button class="pm plus" data-v="1" aria-label="Plus for ${esc(p.name)}">+</button>
+    <button class="kick" aria-label="Remove ${esc(p.name)}" title="Remove player">✕</button></div>`}).join('')
+    :`<div class="empty"><div>Waiting for players…</div><div class="muted">Players open this website, tap <b>Join a Room</b> and type code <b style="color:var(--teal)">${esc(H.code)}</b>.</div></div>`;
+  const st=$('#bStatus');st.className='status '+(H.open?'open':'lock');st.textContent=H.open?'Buzzers OPEN':'Buzzers locked';
+  $('#bOpen').textContent=H.open?'Lock':'Open';
+  const t0=H.order[0]?H.order[0].t:0;
+  $('#bList').innerHTML=H.order.map((o,i)=>{const p=H.players.get(o.id);if(!p)return'';return `<li class="${H.active===o.id?'act':''}${o.res==='wrong'?' wrong':''}"><b>${i+1}</b><span class="nm"><span class="dot" style="background:${esc(p.color)}"></span>${esc(p.name)}</span><span class="dt">${o.res==='right'?'✓':o.res==='wrong'?'✗':i?'+'+((o.t-t0)/1000).toFixed(2)+'s':'first'}</span></li>`}).join('');
+  $('#bEmpty').hidden=!!H.order.length;
+  $('#bOk').disabled=$('#bNo').disabled=!H.active;
+  tickHost();
+}
+function tickHost(){const el=$('#bTimer');if(!H.timerEnd){el.hidden=true;return}
+  const s=Math.max(0,(H.timerEnd-Date.now())/1000);el.hidden=false;el.textContent=s>0?Math.ceil(s)+'s':"Time's up!";el.classList.toggle('low',s<=3);
+  if(s<=0&&!H.rang){H.rang=true;tone(SND.time)}}
+function broadcast(){
+  const all=[...H.players.values()];
+  const board=all.map(p=>({n:p.name,s:p.score,c:p.color,on:p.online})).sort((a,b)=>b.s-a.s);
+  const order=H.order.map(o=>{const p=H.players.get(o.id);return{n:p?p.name:'?',c:p?p.color:'#888',r:o.res}});
+  const act=H.players.get(H.active);
+  for(const p of all){if(!p.conn)continue;const i=H.order.findIndex(o=>o.id===p.id);
+    send(p.conn,{t:'state',code:H.code,open:H.open,point:H.point,order,active:act?act.name:null,timerEnd:H.timerEnd,
+      early:H.set.penalty&&!H.open&&!H.order.length,board:board.slice(0,10),
+      you:{n:p.name,s:p.score,c:p.color,pos:i+1,res:i>=0?H.order[i].res:null,out:!!p.out,wrong:!!p.wrong,me:H.active===p.id,rank:board.findIndex(b=>b.n===p.name)+1}})}
+}
+function syncHost(){renderHost();broadcast();hostSave()}
+function showJoinOv(){
+  const url=isWeb?joinUrl(H.code):'';
+  $('#jUrl').textContent=url?'Go to '+url.replace(/^https?:\/\//,''):'Open this website and tap “Join a Room”';
+  $('#jDigits').innerHTML=[...H.code].map(d=>`<span>${esc(d)}</span>`).join('');
+  $('#jQr').hidden=true;
+  if(url)loadQR().then(()=>{const q=qrcode(0,'M');q.addData(url);q.make();$('#jQr').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});$('#jQr').hidden=false}).catch(()=>{});
+  $('#joinOv').hidden=false;$('#jStart').focus();
+}
+
+$('#mults').addEventListener('click',e=>{const b=e.target.closest('button');if(b)toggleMult(+b.dataset.m)});
+$('#newTopic').onclick=newTopic;$('#newQ').onclick=newQuestion;$('#newGame').onclick=newGame;
+$('#rows').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('.prow').dataset.id;
+  if(b.dataset.v)return updateScore(id,+b.dataset.v);
+  if(b.classList.contains('kick')){const p=H.players.get(id);if(!p||!await ask('Remove player','Remove '+p.name+' from the room?'))return;
+    send(p.conn,{t:'kicked'});const c=p.conn;setTimeout(()=>{try{c&&c.close()}catch(e){}},300);
+    H.players.delete(id);H.order=H.order.filter(o=>o.id!==id);pickActive();syncHost()}});
+$('#bOk').onclick=()=>judge(true);$('#bNo').onclick=()=>judge(false);
+$('#bOpen').onclick=toggleOpen;$('#bReset').onclick=()=>{resetBuzz();syncHost()};
+$('#hCodeChip').onclick=$('#hJoinBtn').onclick=showJoinOv;$('#jStart').onclick=()=>$('#joinOv').hidden=true;
+$('#hSetBtn').onclick=()=>{$('#sAuto').checked=H.set.autoOpen;$('#sPen').checked=H.set.penalty;$('#sWrong').checked=H.set.wrongLoses;$('#sSound').checked=H.set.sound;$('#sTimer').value=String(H.set.timer);$('#setOv').hidden=false};
+$('#sDone').onclick=()=>{H.set={autoOpen:$('#sAuto').checked,penalty:$('#sPen').checked,wrongLoses:$('#sWrong').checked,sound:$('#sSound').checked,timer:+$('#sTimer').value};soundOn=H.set.sound;$('#setOv').hidden=true;syncHost()};
+$('#hClose').onclick=async()=>{if(!await ask('Close room','Close room '+H.code+'? Everyone will be disconnected and scores are deleted.'))return;
+  for(const p of H.players.values())send(p.conn,{t:'closed'});setTimeout(()=>{try{H.peer&&H.peer.destroy()}catch(e){}H.peer=null},300);ls.del('tsbg-host');H.players.clear();home()};
+setInterval(()=>{if(!$('#host').hidden)tickHost()},150);
+setInterval(()=>{let ch=false;for(const p of H.players.values())if(p.online&&Date.now()-(p.seen||0)>12000){p.online=false;try{p.conn&&p.conn.close()}catch(e){}p.conn=null;ch=true}if(ch)syncHost()},3000);
+document.addEventListener('keydown',e=>{
+  if($('#host').hidden||overlayOpen()||e.target.closest('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(k==='o')toggleOpen();else if(k==='r'){resetBuzz();syncHost()}else if(k==='n')newQuestion();
+  else if(k==='c'&&H.active)judge(true);else if(k==='w'&&H.active)judge(false);
+});
+
+/* ==================================================== PLAYER */
+const P={peer:null,conn:null,code:'',name:'',id:'',offset:0,samples:[],st:null,joined:false,kicked:false,rt:null,ct:null,tries:0};
+try{P.id=sessionStorage.getItem('tsbg-cid')||'';if(!P.id){P.id=Math.random().toString(36).slice(2)+Date.now().toString(36);sessionStorage.setItem('tsbg-cid',P.id)}}catch(e){P.id=Math.random().toString(36).slice(2)}
+const jMsg=t=>$('#jMsg').textContent=t;
+
+async function join(code,name){
+  P.code=code;P.name=name;P.joined=false;P.kicked=false;P.tries=0;jMsg('Connecting…');$('#jBtn').disabled=true;
+  let Peer;try{Peer=await loadPeer()}catch(e){jMsg('Could not load. Check your internet.');$('#jBtn').disabled=false;return}
+  if(P.peer&&!P.peer.destroyed&&P.peer.open)return connect();
+  if(P.peer)try{P.peer.destroy()}catch(e){}
+  const pr=new Peer({debug:0});P.peer=pr;
+  pr.on('open',()=>{if(P.peer===pr)connect()});
+  pr.on('disconnected',()=>{if(P.peer===pr&&!pr.destroyed)setTimeout(()=>{try{if(pr.disconnected&&!pr.destroyed)pr.reconnect()}catch(e){}},1500)});
+  pr.on('error',e=>{if(P.peer!==pr)return;
+    if(e.type==='peer-unavailable'){if(!P.joined)fail('Room '+P.code+' was not found. Check the code with your host.');else lost()}
+    else if(!P.joined&&!pr.open)fail('Could not connect. Check your internet and try again.')});
+}
+function fail(msg){clearTimeout(P.ct);const c=P.conn;P.conn=null;try{c&&c.close()}catch(e){}jMsg(msg);$('#jBtn').disabled=false;show('join')}
+function connect(){
+  clearTimeout(P.rt);P.rt=null;
+  const c=P.peer.connect(PREFIX+P.code,{reliable:true});P.conn=c;
+  clearTimeout(P.ct);P.ct=setTimeout(()=>{if(P.conn===c&&!c.open){if(!P.joined)fail('Could not reach the room. Check the code and try again.');else{P.conn=null;try{c.close()}catch(e){}lost()}}},10000);
+  c.on('open',()=>{clearTimeout(P.ct);P.seen=Date.now();send(c,{t:'join',id:P.id,name:P.name});P.samples=[];for(let i=0;i<6;i++)setTimeout(()=>send(c,{t:'ping',c:Date.now()}),i*250)});
+  c.on('data',d=>playerMsg(c,d));
+  c.on('close',()=>{if(P.conn===c){P.conn=null;lost()}});
+  c.on('error',()=>{});
+}
+function lost(){
+  if(P.kicked||!P.joined||P.rt)return;
+  if(++P.tries>50){$('#pMsg').textContent='Lost the room. Ask the host if the room is still open.';return}
+  $('#pMsg').textContent='Reconnecting…';$('#bz').className='bz lock';$('#bz').textContent='…';
+  P.rt=setTimeout(()=>{P.rt=null;if(!P.peer||P.peer.destroyed)return;if(P.peer.disconnected){try{P.peer.reconnect()}catch(e){}P.rt=setTimeout(()=>{P.rt=null;connect()},1500)}else connect()},2500);
+}
+function playerMsg(c,d){
+  if(!d||typeof d!=='object'||c!==P.conn)return;
+  P.seen=Date.now();
+  if(d.t==='welcome'){P.joined=true;P.tries=0;$('#jBtn').disabled=false;jMsg('');ls.set('tsbg-name',P.name);$('#pCode').textContent=P.code;show('player');
+    try{if(isWeb)history.replaceState(null,'','?room='+P.code)}catch(e){}return}
+  if(d.t==='err'){if(!P.joined)fail(d.msg);else $('#pMsg').textContent=d.msg;return}
+  if(d.t==='pong'){const now=Date.now(),rtt=now-d.c;P.samples.push({rtt,off:d.h+rtt/2-now});P.samples=P.samples.slice(-10);P.offset=P.samples.reduce((a,b)=>b.rtt<a.rtt?b:a).off;return}
+  if(d.t==='state'){P.st=d;renderPlayer();return}
+  if(d.t==='kicked'||d.t==='closed'){P.kicked=true;P.joined=false;const cc=P.conn;P.conn=null;try{cc&&cc.close()}catch(e){}
+    jMsg(d.t==='kicked'?'The host removed you from the room.':'The host closed the room.');show('join')}
+}
+setInterval(()=>{if(!P.conn||!P.conn.open)return;
+  if(P.joined&&Date.now()-P.seen>9000){const c=P.conn;P.conn=null;try{c.close()}catch(e){}lost();return} // host went quiet: reconnect
+  send(P.conn,{t:'ping',c:Date.now()})},3000);
+
+function renderPlayer(){
+  const s=P.st;if(!s)return;const y=s.you,bz=$('#bz');
+  $('#pName').textContent=y.n;$('#pName').style.background=y.c;$('#pScore').textContent=y.s;$('#pScore').style.background=y.c;
+  $('#pQ').textContent='Question Value: '+s.point;bz.style.setProperty('--c',y.c);
+  const winner=s.order.find(o=>o.r==='right');let cls='lock',txt='WAIT',msg;
+  if(y.out){msg='Too early! You are locked out for this question.';txt='OUT'}
+  else if(y.res==='right'){cls='right';txt='✓';msg='Correct! +'+s.point+' points'}
+  else if(y.wrong){cls='wrong';txt='✗';msg='Wrong answer. Wait for the next question.'}
+  else if(winner){msg=winner.n+' got it!'}
+  else if(y.me){cls='first';txt=y.pos===1?'1st':'#'+y.pos;msg='Your turn! Answer now.'}
+  else if(y.pos){cls='queued';txt='#'+y.pos;msg='You buzzed #'+y.pos+'. '+(s.active?s.active+' is answering.':'')}
+  else if(s.open){cls='open';txt='BUZZ';msg=s.active?s.active+' is answering. You can still buzz.':'Buzzers are open. Buzz now!'}
+  else msg=s.early?'Wait! Buzzing early locks you out.':'Buzzers are locked. Wait for the host.';
+  bz.className='bz '+cls;bz.textContent=txt;$('#pMsg').textContent=msg;
+  $('#pBoard').innerHTML='<h2>Scoreboard · you are #'+y.rank+'</h2>'+s.board.map((b,i)=>`<div class="brow${b.n===y.n?' me':''}"><b>${i+1}</b><span class="nm"><span class="dot" style="background:${esc(b.c)}"></span>${esc(b.n)}</span><b>${b.s}</b></div>`).join('');
+  tickPlayer();
+}
+function tickPlayer(){const s=P.st,el=$('#pTimer');if(!s||!s.timerEnd||!s.active){el.hidden=true;return}
+  const r=Math.max(0,(s.timerEnd-(Date.now()+P.offset))/1000);el.hidden=false;el.textContent=r>0?Math.ceil(r)+'s':"Time's up!"}
+setInterval(()=>{if(!$('#player').hidden)tickPlayer()},200);
+function buzz(){
+  const s=P.st;if(!s||!P.conn||!P.conn.open)return;const y=s.you;
+  if(y.pos||y.out||y.wrong)return;
+  send(P.conn,{t:'buzz',at:Date.now()+P.offset});
+  if(s.open){tone(SND.buzz);try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}$('#bz').className='bz queued';$('#bz').textContent='…'}
+}
+$('#bz').addEventListener('pointerdown',e=>{e.preventDefault();buzz()});
+$('#bz').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();buzz()}});
+document.addEventListener('keydown',e=>{if(!$('#player').hidden&&e.code==='Space'&&!e.repeat){e.preventDefault();buzz()}});
+$('#pLeave').onclick=async()=>{if(!await ask('Leave','Leave this room? Your score stays with the host if you come back.'))return;
+  P.kicked=true;P.joined=false;const c=P.conn;P.conn=null;try{c&&c.close()}catch(e){}jMsg('');show('join')};
+
+/* ==================================================== NAVIGATION */
+function home(){const s=ls.get('tsbg-host'),b=$('#goResume');
+  if(s&&s.code&&Date.now()-s.t<12*3600e3){b.hidden=false;b.textContent='Resume my room '+s.code}else b.hidden=true;
+  show('home')}
+$('#goHost').onclick=()=>{ls.del('tsbg-host');tone([[1,.01]]);startHost(false)};
+$('#goResume').onclick=()=>startHost(true);
+$('#goJoin').onclick=()=>{jMsg('');show('join');$('#jCode').value?$('#jName').focus():$('#jCode').focus()};
+$('#jBack').onclick=home;
+$('#jCode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)});
+$('#joinForm').addEventListener('submit',e=>{e.preventDefault();
+  const code=$('#jCode').value.trim(),name=$('#jName').value.replace(/\s+/g,' ').trim();
+  if(!/^\d{4}$/.test(code))return jMsg('The room code has 4 digits.');
+  if(!name)return jMsg('Please write a nickname.');
+  tone([[1,.01]]);join(code,name)});
+$('#jName').value=ls.get('tsbg-name')||'';
+const qp=new URLSearchParams(location.search).get('room');
+if(qp&&/^\d{4}$/.test(qp)){$('#jCode').value=qp;show('join');$('#jName').focus()}else home();
+}
+</script>
+</body>
+</html>
